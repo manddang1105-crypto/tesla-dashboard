@@ -1,0 +1,29 @@
+{
+  "app": {
+    "appId": 1000001,
+    "appName": "Tesla Watchface",
+    "appType": "watchface",
+    "version": {
+      "code": 1,
+      "name": "1.0.0"
+    },
+    "icon": "icon.png",
+    "vender": "TeslaWatch",
+    "description": "Tesla-themed watchface for Amazfit Bip 6"
+  },
+  "permissions": [
+    "data:user.hd.heart_rate",
+    "data:user.hd.step_count",
+    "data:user.hd.battery",
+    "data:os.date"
+  ],
+  "targets": {
+    "Bip6": {
+      "module": {
+        "watchface": {
+          "path": "page/watchface"
+        }
+      }
+    }
+  }
+}
