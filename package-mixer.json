@@ -1,0 +1,13 @@
+{
+  "name": "church-mixer",
+  "version": "1.0.0",
+  "description": "Behringer X32 Compact 교회 무선 믹서 컨트롤러",
+  "main": "mixer-server.js",
+  "scripts": {
+    "start": "node mixer-server.js",
+    "start:ip": "node mixer-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}

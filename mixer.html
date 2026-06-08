@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>교회 X32 믹서 컨트롤러</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--card:#12121a;--card2:#181820;
+  --border:rgba(255,255,255,0.08);
+  --accent:#7c6ff7;--accent2:#5ee7b0;--red:#e35555;--amber:#f0a500;
+  --t0:#ffffff;--t1:rgba(255,255,255,0.65);--t2:rgba(255,255,255,0.32);
+  --fader-track:#1e1e2a;--fader-fill:#7c6ff7;
+  --knob-bg:#1e1e2a;--knob-arc:#7c6ff7;
+}
+html,body{width:100%;min-height:100vh;background:var(--bg);font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;color:var(--t0);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;}
+
+/* ── 연결 화면 ── */
+#connect-screen{
+  position:fixed;inset:0;background:var(--bg);z-index:999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:24px;
+}
+#connect-screen.hidden{display:none}
+.cs-icon{font-size:52px;margin-bottom:4px}
+.cs-title{font-size:22px;font-weight:600;letter-spacing:1px}
+.cs-sub{font-size:13px;color:var(--t2);text-align:center;line-height:1.8;max-width:300px}
+.cs-input{
+  width:280px;padding:12px 16px;border-radius:12px;
+  border:1px solid var(--border);background:#1a1a24;
+  color:var(--t0);font-size:15px;outline:none;text-align:center;
+  transition:border-color .2s;
+}
+.cs-input:focus{border-color:var(--accent)}
+.cs-btn{
+  width:280px;padding:14px;border-radius:12px;border:none;
+  background:var(--accent);color:#fff;font-size:15px;font-weight:600;
+  cursor:pointer;transition:opacity .15s;letter-spacing:.5px;
+}
+.cs-btn:active{opacity:.8}
+.cs-err{font-size:12px;color:var(--red);display:none}
+.cs-err.show{display:block}
+.cs-note{font-size:11px;color:var(--t2);text-align:center;line-height:1.8;max-width:300px;border-top:1px solid var(--border);padding-top:14px}
+.cs-note code{background:#1a1a24;padding:2px 6px;border-radius:4px;font-size:10px}
+
+/* ── 앱 레이아웃 ── */
+#app{display:none;flex-direction:column;min-height:100vh}
+#app.show{display:flex}
+
+/* ── 헤더 ── */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  background:rgba(10,10,15,0.95);backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:100;
+}
+.hdr-left{display:flex;align-items:center;gap:10px}
+.hdr-icon{font-size:22px}
+.hdr-title{font-size:16px;font-weight:700;letter-spacing:1px}
+.hdr-model{font-size:10px;color:var(--t2);letter-spacing:2px;margin-top:1px}
+.conn-badge{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:20px;
+  border:1px solid var(--border);background:#1a1a24;
+  font-size:11px;color:var(--t2);cursor:pointer;
+}
+.conn-badge:active{opacity:.7}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:#3a3a4a;transition:background .3s,box-shadow .3s}
+.conn-dot.ok{background:var(--accent2);box-shadow:0 0 8px var(--accent2)}
+.conn-dot.err{background:var(--red);box-shadow:0 0 8px var(--red)}
+
+/* ── 모드 탭 ── */
+.mode-tabs{
+  display:flex;gap:0;padding:12px 16px 0;
+  border-bottom:1px solid var(--border);
+}
+.tab{
+  padding:8px 18px;border-radius:8px 8px 0 0;font-size:12px;
+  letter-spacing:1px;color:var(--t2);cursor:pointer;
+  border:1px solid transparent;border-bottom:none;
+  transition:color .2s,background .2s;
+}
+.tab.active{color:var(--t0);background:var(--card);border-color:var(--border)}
+
+/* ── 메인 콘텐츠 ── */
+.content{flex:1;padding:16px;overflow-y:auto}
+
+/* ── 채널 그리드 ── */
+.ch-grid{
+  display:grid;gap:10px;
+  grid-template-columns:repeat(auto-fill,minmax(90px,1fr));
+}
+.ch-grid.simple-grid{
+  grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
+}
+
+/* ── 채널 스트립 ── */
+.ch-strip{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;
+  gap:8px;position:relative;transition:border-color .2s,opacity .2s;
+}
+.ch-strip.muted{opacity:.45;border-color:rgba(227,85,85,.3)}
+.ch-strip.active-ch{border-color:var(--accent);box-shadow:0 0 0 1px rgba(124,111,247,.2)}
+
+.ch-num{font-size:9px;letter-spacing:2px;color:var(--t2)}
+.ch-name{
+  font-size:12px;font-weight:600;color:var(--t0);
+  text-align:center;max-width:90px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  cursor:text;
+  padding:2px 4px;border-radius:4px;
+  transition:background .15s;
+}
+.ch-name:hover{background:rgba(255,255,255,.06)}
+.ch-name-input{
+  font-size:12px;font-weight:600;color:var(--t0);background:#1a1a24;
+  border:1px solid var(--accent);border-radius:4px;
+  padding:2px 4px;width:80px;text-align:center;outline:none;
+}
+
+/* ── 세로 페이더 ── */
+.fader-wrap{
+  position:relative;width:28px;height:120px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;touch-action:none;
+}
+.fader-track{
+  width:4px;height:100%;background:var(--fader-track);
+  border-radius:2px;position:relative;
+}
+.fader-fill{
+  position:absolute;bottom:0;left:0;width:100%;border-radius:2px;
+  background:var(--fader-fill);transition:height .05s;
+}
+.fader-thumb{
+  position:absolute;left:50%;transform:translateX(-50%);
+  width:22px;height:12px;border-radius:4px;
+  background:#2a2a38;border:1.5px solid rgba(124,111,247,.5);
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+  transition:bottom .05s,border-color .2s,box-shadow .2s;
+  cursor:grab;
+}
+.fader-thumb:active{cursor:grabbing;border-color:var(--accent);box-shadow:0 0 8px rgba(124,111,247,.5)}
+.fader-db{font-size:9px;color:var(--t2);letter-spacing:.5px;min-width:28px;text-align:center}
+
+/* ── 리버브 노브 ── */
+.knob-label{font-size:9px;color:var(--t2);letter-spacing:1px;margin-top:2px}
+.knob-wrap{position:relative;width:44px;height:44px;cursor:pointer;touch-action:none}
+.knob-wrap svg{width:100%;height:100%}
+
+/* ── 뮤트 버튼 ── */
+.mute-btn{
+  width:100%;padding:5px 0;border-radius:6px;border:none;
+  font-size:10px;letter-spacing:1px;font-weight:600;
+  cursor:pointer;transition:background .15s,color .15s;
+  background:#1e1e2a;color:var(--t2);
+}
+.mute-btn.muted{background:rgba(227,85,85,.2);color:var(--red)}
+.mute-btn:active{opacity:.7}
+
+/* ── 마스터 섹션 ── */
+.master-section{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:16px;margin-bottom:16px;
+}
+.master-title{font-size:10px;letter-spacing:3px;color:var(--t2);margin-bottom:14px}
+.master-row{display:flex;align-items:flex-end;gap:20px}
+.master-fader-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;max-width:60px;
+}
+.master-fader-lbl{font-size:11px;font-weight:600;color:var(--t0);letter-spacing:1px}
+
+/* ── 간편 모드 큰 슬라이더 ── */
+.simple-row{display:flex;flex-direction:column;gap:12px}
+.simple-ch{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px 16px;display:flex;align-items:center;gap:14px;
+}
+.simple-ch.muted{opacity:.4;border-color:rgba(227,85,85,.25)}
+.simple-info{display:flex;flex-direction:column;gap:2px;min-width:60px}
+.simple-chnum{font-size:9px;color:var(--t2);letter-spacing:2px}
+.simple-chname{font-size:14px;font-weight:600;color:var(--t0)}
+.simple-sliders{flex:1;display:flex;flex-direction:column;gap:8px}
+.simple-slider-row{display:flex;align-items:center;gap:10px}
+.simple-slider-lbl{font-size:9px;color:var(--t2);letter-spacing:1px;width:28px}
+.hslider{
+  flex:1;height:8px;border-radius:4px;background:var(--fader-track);
+  -webkit-appearance:none;appearance:none;outline:none;cursor:pointer;
+}
+.hslider::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--accent);border:2px solid rgba(255,255,255,.2);
+  box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:grab;
+}
+.hslider.rev::-webkit-slider-thumb{background:var(--accent2)}
+.hslider::-webkit-slider-runnable-track{
+  height:8px;border-radius:4px;background:var(--fader-track);
+}
+.simple-val{font-size:10px;color:var(--t2);width:32px;text-align:right}
+.simple-mute{
+  width:36px;height:36px;border-radius:8px;border:none;
+  background:#1e1e2a;color:var(--t2);font-size:14px;
+  cursor:pointer;flex-shrink:0;transition:background .15s,color .15s;
+  display:flex;align-items:center;justify-content:center;
+}
+.simple-mute.muted{background:rgba(227,85,85,.2);color:var(--red)}
+
+/* ── 정보 배너 ── */
+.info-banner{
+  background:rgba(124,111,247,.08);border:1px solid rgba(124,111,247,.2);
+  border-radius:10px;padding:10px 14px;font-size:11px;color:var(--t1);
+  line-height:1.7;margin-bottom:12px;
+}
+.info-banner b{color:var(--accent)}
+
+/* ── 빈 상태 ── */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 20px;gap:10px;color:var(--t2);
+}
+.empty-icon{font-size:36px;opacity:.4}
+.empty-txt{font-size:13px;text-align:center;line-height:1.7}
+
+/* ── 토스트 ── */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#2a2a38;border:1px solid var(--border);border-radius:20px;
+  padding:8px 18px;font-size:12px;color:var(--t1);
+  opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9999;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── 반응형 ── */
+@media(min-width:600px){
+  .ch-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+}
+@media(min-width:900px){
+  .content{padding:20px 24px}
+  .ch-grid{grid-template-columns:repeat(8,1fr);max-width:900px}
+}
+</style>
+</head>
+<body>
+
+<!-- 연결 화면 -->
+<div id="connect-screen">
+  <div class="cs-icon">🎚️</div>
+  <div class="cs-title">교회 X32 믹서</div>
+  <div class="cs-sub">맥북과 X32 Compact를 같은 WiFi에 연결한 뒤 믹서 IP를 입력하세요</div>
+  <input class="cs-input" id="cs-ip" placeholder="192.168.1.100" value="" autocomplete="off" spellcheck="false">
+  <button class="cs-btn" onclick="doConnect()">연결하기</button>
+  <div class="cs-err" id="cs-err">서버에 연결할 수 없습니다. 서버가 실행 중인지 확인하세요.</div>
+  <div class="cs-note">
+    먼저 터미널에서 서버를 실행하세요:<br>
+    <code>node mixer-server.js [X32_IP]</code><br><br>
+    X32 IP는 믹서 <b>Setup &gt; Network</b> 메뉴에서 확인
+  </div>
+</div>
+
+<!-- 앱 -->
+<div id="app">
+
+  <div class="header">
+    <div class="hdr-left">
+      <span class="hdr-icon">🎚️</span>
+      <div>
+        <div class="hdr-title">교회 믹서</div>
+        <div class="hdr-model" id="hdr-model">X32 Compact</div>
+      </div>
+    </div>
+    <div class="conn-badge" onclick="showConnect()">
+      <div class="conn-dot" id="conn-dot"></div>
+      <span id="conn-txt">연결중...</span>
+    </div>
+  </div>
+
+  <div class="mode-tabs">
+    <div class="tab active" id="tab-simple" onclick="switchTab('simple')">간편 모드</div>
+    <div class="tab" id="tab-pro" onclick="switchTab('pro')">채널 보기</div>
+  </div>
+
+  <div class="content">
+
+    <!-- 마스터 볼륨 -->
+    <div class="master-section">
+      <div class="master-title">전체 볼륨 (MASTER)</div>
+      <div class="master-row">
+        <div class="master-fader-wrap">
+          <div class="master-fader-lbl">MAIN</div>
+          <div class="fader-wrap" id="main-fader-wrap" data-type="main">
+            <div class="fader-track">
+              <div class="fader-fill" id="main-fill" style="height:0%"></div>
+              <div class="fader-thumb" id="main-thumb" style="bottom:0%"></div>
+            </div>
+          </div>
+          <div class="fader-db" id="main-db">-∞</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;padding-bottom:4px">
+          <div style="font-size:11px;color:var(--t2);letter-spacing:1px;margin-bottom:2px">전체 볼륨 조절</div>
+          <div style="font-size:12px;color:var(--t1);line-height:1.7">
+            슬라이더를 올리거나 내려서<br>교회 전체 스피커 소리를 조절합니다
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button onclick="setMainQuick(0.75)" style="flex:1;padding:7px;border-radius:8px;border:1px solid var(--border);background:#1e1e2a;color:var(--t1);font-size:11px;cursor:pointer">보통</button>
+            <button onclick="setMainQuick(0.85)" style="flex:1;padding:7px;border-radius:8px;border:1px solid var(--border);background:#1e1e2a;color:var(--t1);font-size:11px;cursor:pointer">크게</button>
+            <button onclick="setMainQuick(0.0)" style="flex:1;padding:7px;border-radius:8px;border:1px solid var(--border);background:rgba(227,85,85,.1);color:var(--red);font-size:11px;cursor:pointer">무음</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 간편 모드 -->
+    <div id="view-simple">
+      <div class="info-banner">
+        <b>간편 모드</b> · 슬라이더를 올리면 소리가 커지고, <b>리버브</b>는 목소리에 잔향(울림)을 줍니다. 🎤 을 누르면 해당 마이크가 꺼집니다.
+      </div>
+      <div class="simple-row" id="simple-list"></div>
+    </div>
+
+    <!-- 채널 보기 (프로) -->
+    <div id="view-pro" style="display:none">
+      <div class="ch-grid" id="ch-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 상태 ──────────────────────────────────────────────────────────────────
+
+const NUM_CH = 16;
+const FX_BUS = 5;   // FX1 = bus 5 on X32
+
+const state = {
+  ws: null,
+  connected: false,
+  wsUrl: '',
+  channels: Array.from({ length: NUM_CH }, (_, i) => ({
+    ch: i + 1,
+    name: `CH ${String(i + 1).padStart(2, '0')}`,
+    fader: 0,
+    on: true,    // true = 소리 켜짐 (X32 'on' = unmuted)
+    reverb: 0,
+  })),
+  mainFader: 0.75,
+};
+
+// 저장된 IP 불러오기
+const savedIP = localStorage.getItem('x32_ip') || '';
+if (savedIP) document.getElementById('cs-ip').value = savedIP;
+
+// ── 연결 ──────────────────────────────────────────────────────────────────
+
+function doConnect() {
+  const ipVal = document.getElementById('cs-ip').value.trim();
+  localStorage.setItem('x32_ip', ipVal || 'localhost');
+
+  const wsUrl = `ws://${location.hostname}:3000`;
+  openWS(wsUrl);
+}
+
+function showConnect() {
+  document.getElementById('connect-screen').classList.remove('hidden');
+  document.getElementById('app').classList.remove('show');
+}
+
+function openWS(url) {
+  if (state.ws) { try { state.ws.close(); } catch {} }
+  state.wsUrl = url;
+
+  document.getElementById('cs-err').classList.remove('show');
+
+  const ws = new WebSocket(url);
+  state.ws = ws;
+
+  ws.onopen = () => {
+    state.connected = true;
+    setConnStatus(true);
+    ws.send(JSON.stringify({ type: 'subscribe' }));
+    document.getElementById('connect-screen').classList.add('hidden');
+    document.getElementById('app').classList.add('show');
+    renderAll();
+    toast('X32에 연결되었습니다 ✓');
+  };
+
+  ws.onerror = () => {
+    document.getElementById('cs-err').classList.add('show');
+  };
+
+  ws.onclose = () => {
+    state.connected = false;
+    setConnStatus(false);
+    setTimeout(() => { if (!state.connected) openWS(state.wsUrl); }, 3000);
+  };
+
+  ws.onmessage = (e) => {
+    try { handleServerMsg(JSON.parse(e.data)); } catch {}
+  };
+}
+
+function setConnStatus(ok) {
+  const dot = document.getElementById('conn-dot');
+  const txt = document.getElementById('conn-txt');
+  dot.className = 'conn-dot ' + (ok ? 'ok' : 'err');
+  txt.textContent = ok ? '연결됨' : '재연결중...';
+}
+
+function send(obj) {
+  if (state.ws && state.ws.readyState === 1) {
+    state.ws.send(JSON.stringify(obj));
+  }
+}
+
+// ── 서버 메시지 처리 ──────────────────────────────────────────────────────
+
+function handleServerMsg(msg) {
+  switch (msg.type) {
+    case 'ch_fader': {
+      const ch = state.channels[msg.ch - 1];
+      if (ch) { ch.fader = msg.value; updateChUI(msg.ch); }
+      break;
+    }
+    case 'ch_mute': {
+      const ch = state.channels[msg.ch - 1];
+      if (ch) { ch.on = msg.on; updateChUI(msg.ch); }
+      break;
+    }
+    case 'fx_send': {
+      if (msg.bus === FX_BUS) {
+        const ch = state.channels[msg.ch - 1];
+        if (ch) { ch.reverb = msg.value; updateChUI(msg.ch); }
+      }
+      break;
+    }
+    case 'main_fader':
+      state.mainFader = msg.value;
+      updateMainUI();
+      break;
+    case 'ch_name': {
+      const ch = state.channels[msg.ch - 1];
+      if (ch && msg.name) { ch.name = msg.name; updateChUI(msg.ch); }
+      break;
+    }
+    case 'xinfo':
+      if (msg.model) document.getElementById('hdr-model').textContent = msg.model + (msg.name ? ' · ' + msg.name : '');
+      break;
+  }
+}
+
+// ── 렌더링 ────────────────────────────────────────────────────────────────
+
+function renderAll() {
+  renderSimple();
+  renderPro();
+  updateMainUI();
+}
+
+function renderSimple() {
+  const list = document.getElementById('simple-list');
+  list.innerHTML = '';
+  state.channels.slice(0, 8).forEach(ch => {
+    const el = document.createElement('div');
+    el.className = 'simple-ch' + (ch.on ? '' : ' muted');
+    el.id = `simple-ch-${ch.ch}`;
+    el.innerHTML = `
+      <div class="simple-info">
+        <div class="simple-chnum">CH ${String(ch.ch).padStart(2,'0')}</div>
+        <div class="simple-chname" id="sname-${ch.ch}">${ch.name}</div>
+      </div>
+      <div class="simple-sliders">
+        <div class="simple-slider-row">
+          <div class="simple-slider-lbl">볼륨</div>
+          <input type="range" class="hslider" id="svol-${ch.ch}"
+            min="0" max="100" value="${Math.round(faderToDisplay(ch.fader))}"
+            oninput="onSimpleVol(${ch.ch},this.value)">
+          <div class="simple-val" id="svolv-${ch.ch}">${Math.round(faderToDisplay(ch.fader))}%</div>
+        </div>
+        <div class="simple-slider-row">
+          <div class="simple-slider-lbl">리버브</div>
+          <input type="range" class="hslider rev" id="srev-${ch.ch}"
+            min="0" max="100" value="${Math.round(ch.reverb * 100)}"
+            oninput="onSimpleRev(${ch.ch},this.value)">
+          <div class="simple-val" id="srevv-${ch.ch}">${Math.round(ch.reverb * 100)}%</div>
+        </div>
+      </div>
+      <button class="simple-mute${ch.on ? '' : ' muted'}" id="smute-${ch.ch}"
+        onclick="toggleMute(${ch.ch})" title="${ch.on ? '마이크 끄기' : '마이크 켜기'}">🎤</button>
+    `;
+    list.appendChild(el);
+  });
+}
+
+function renderPro() {
+  const grid = document.getElementById('ch-grid');
+  grid.innerHTML = '';
+  state.channels.forEach(ch => {
+    const el = document.createElement('div');
+    el.className = 'ch-strip' + (ch.on ? '' : ' muted');
+    el.id = `pro-ch-${ch.ch}`;
+    const fillH = Math.round(ch.fader * 100);
+    const thumbB = fillH;
+    el.innerHTML = `
+      <div class="ch-num">CH ${String(ch.ch).padStart(2,'0')}</div>
+      <div class="ch-name" id="pname-${ch.ch}" ondblclick="editName(${ch.ch},this)">${ch.name}</div>
+      <div class="fader-wrap" id="pfader-${ch.ch}" data-ch="${ch.ch}" data-type="ch">
+        <div class="fader-track">
+          <div class="fader-fill" id="pfill-${ch.ch}" style="height:${fillH}%"></div>
+          <div class="fader-thumb" id="pthumb-${ch.ch}" style="bottom:${thumbB}%"></div>
+        </div>
+      </div>
+      <div class="fader-db" id="pdb-${ch.ch}">${faderToDb(ch.fader)}</div>
+      <div class="knob-label">리버브</div>
+      <div class="knob-wrap" id="knob-${ch.ch}" data-ch="${ch.ch}">
+        ${buildKnobSVG(ch.reverb)}
+      </div>
+      <button class="mute-btn${ch.on ? '' : ' muted'}" id="pmute-${ch.ch}"
+        onclick="toggleMute(${ch.ch})">${ch.on ? '소리 켜짐' : '음소거'}</button>
+    `;
+    grid.appendChild(el);
+  });
+  initFaderDrag();
+  initKnobDrag();
+}
+
+// ── UI 업데이트 (개별) ────────────────────────────────────────────────────
+
+function updateChUI(chNum) {
+  const ch = state.channels[chNum - 1];
+  if (!ch) return;
+
+  // Simple
+  const sRow = document.getElementById(`simple-ch-${chNum}`);
+  if (sRow) {
+    sRow.className = 'simple-ch' + (ch.on ? '' : ' muted');
+    const sv = document.getElementById(`svol-${chNum}`);
+    if (sv && !sv.matches(':active')) sv.value = Math.round(faderToDisplay(ch.fader));
+    const svv = document.getElementById(`svolv-${chNum}`);
+    if (svv) svv.textContent = Math.round(faderToDisplay(ch.fader)) + '%';
+    const sr = document.getElementById(`srev-${chNum}`);
+    if (sr && !sr.matches(':active')) sr.value = Math.round(ch.reverb * 100);
+    const srv = document.getElementById(`srevv-${chNum}`);
+    if (srv) srv.textContent = Math.round(ch.reverb * 100) + '%';
+    const sm = document.getElementById(`smute-${chNum}`);
+    if (sm) sm.className = 'simple-mute' + (ch.on ? '' : ' muted');
+    const sn = document.getElementById(`sname-${chNum}`);
+    if (sn) sn.textContent = ch.name;
+  }
+
+  // Pro
+  const pStrip = document.getElementById(`pro-ch-${chNum}`);
+  if (pStrip) {
+    pStrip.className = 'ch-strip' + (ch.on ? '' : ' muted');
+    const pf = document.getElementById(`pfill-${chNum}`);
+    const pt = document.getElementById(`pthumb-${chNum}`);
+    if (pf) pf.style.height = (ch.fader * 100) + '%';
+    if (pt) pt.style.bottom = (ch.fader * 100) + '%';
+    const pdb = document.getElementById(`pdb-${chNum}`);
+    if (pdb) pdb.textContent = faderToDb(ch.fader);
+    const pm = document.getElementById(`pmute-${chNum}`);
+    if (pm) { pm.className = 'mute-btn' + (ch.on ? '' : ' muted'); pm.textContent = ch.on ? '소리 켜짐' : '음소거'; }
+    const kn = document.getElementById(`knob-${chNum}`);
+    if (kn) kn.innerHTML = buildKnobSVG(ch.reverb);
+    const pn = document.getElementById(`pname-${chNum}`);
+    if (pn && pn.tagName === 'DIV') pn.textContent = ch.name;
+  }
+}
+
+function updateMainUI() {
+  const v = state.mainFader;
+  const pct = v * 100;
+  const fill = document.getElementById('main-fill');
+  const thumb = document.getElementById('main-thumb');
+  const db = document.getElementById('main-db');
+  if (fill) fill.style.height = pct + '%';
+  if (thumb) thumb.style.bottom = pct + '%';
+  if (db) db.textContent = faderToDb(v);
+}
+
+// ── 탭 ───────────────────────────────────────────────────────────────────
+
+function switchTab(tab) {
+  document.getElementById('tab-simple').className = 'tab' + (tab === 'simple' ? ' active' : '');
+  document.getElementById('tab-pro').className = 'tab' + (tab === 'pro' ? ' active' : '');
+  document.getElementById('view-simple').style.display = tab === 'simple' ? '' : 'none';
+  document.getElementById('view-pro').style.display = tab === 'pro' ? '' : 'none';
+}
+
+// ── 간편 모드 슬라이더 ────────────────────────────────────────────────────
+
+function onSimpleVol(chNum, val) {
+  const v = displayToFader(parseFloat(val));
+  state.channels[chNum - 1].fader = v;
+  const svv = document.getElementById(`svolv-${chNum}`);
+  if (svv) svv.textContent = Math.round(val) + '%';
+  send({ type: 'set_ch_fader', ch: chNum, value: v });
+}
+
+function onSimpleRev(chNum, val) {
+  const v = parseFloat(val) / 100;
+  state.channels[chNum - 1].reverb = v;
+  const srv = document.getElementById(`srevv-${chNum}`);
+  if (srv) srv.textContent = Math.round(val) + '%';
+  send({ type: 'set_fx_send', ch: chNum, bus: FX_BUS, value: v });
+}
+
+// ── 뮤트 ─────────────────────────────────────────────────────────────────
+
+function toggleMute(chNum) {
+  const ch = state.channels[chNum - 1];
+  ch.on = !ch.on;
+  send({ type: 'set_ch_mute', ch: chNum, on: ch.on });
+  updateChUI(chNum);
+  toast(ch.on ? `CH ${chNum} 켜짐` : `CH ${chNum} 음소거`);
+}
+
+// ── 마스터 퀵 버튼 ────────────────────────────────────────────────────────
+
+function setMainQuick(v) {
+  state.mainFader = v;
+  updateMainUI();
+  send({ type: 'set_main_fader', value: v });
+  toast(v === 0 ? '전체 무음' : `전체 볼륨: ${Math.round(v * 100)}%`);
+}
+
+// ── 채널 이름 편집 ────────────────────────────────────────────────────────
+
+function editName(chNum, el) {
+  const cur = el.textContent;
+  const inp = document.createElement('input');
+  inp.className = 'ch-name-input';
+  inp.value = cur === `CH ${String(chNum).padStart(2,'0')}` ? '' : cur;
+  inp.placeholder = `CH ${String(chNum).padStart(2,'0')}`;
+  el.replaceWith(inp);
+  inp.focus();
+  const save = () => {
+    const nm = inp.value.trim() || `CH ${String(chNum).padStart(2,'0')}`;
+    state.channels[chNum - 1].name = nm;
+    const div = document.createElement('div');
+    div.className = 'ch-name';
+    div.id = `pname-${chNum}`;
+    div.textContent = nm;
+    div.ondblclick = () => editName(chNum, div);
+    inp.replaceWith(div);
+    // 간편 모드 이름도 갱신
+    const sn = document.getElementById(`sname-${chNum}`);
+    if (sn) sn.textContent = nm;
+  };
+  inp.addEventListener('blur', save);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { inp.value = cur; save(); } });
+}
+
+// ── 드래그: 세로 페이더 ──────────────────────────────────────────────────
+
+function initFaderDrag() {
+  document.querySelectorAll('.fader-wrap[data-type="ch"]').forEach(wrap => {
+    const chNum = parseInt(wrap.dataset.ch);
+    setupFaderDrag(wrap, chNum);
+  });
+  const mainWrap = document.getElementById('main-fader-wrap');
+  if (mainWrap) setupFaderDrag(mainWrap, null);
+}
+
+function setupFaderDrag(wrap, chNum) {
+  let dragging = false;
+  let startY, startVal;
+
+  const getVal = () => chNum ? state.channels[chNum - 1].fader : state.mainFader;
+  const setVal = (v) => {
+    const clamped = Math.max(0, Math.min(1, v));
+    if (chNum) {
+      state.channels[chNum - 1].fader = clamped;
+      updateChUI(chNum);
+      send({ type: 'set_ch_fader', ch: chNum, value: clamped });
+    } else {
+      state.mainFader = clamped;
+      updateMainUI();
+      send({ type: 'set_main_fader', value: clamped });
+    }
+  };
+
+  const onStart = (e) => {
+    dragging = true;
+    const pt = e.touches ? e.touches[0] : e;
+    startY = pt.clientY;
+    startVal = getVal();
+    e.preventDefault();
+  };
+  const onMove = (e) => {
+    if (!dragging) return;
+    const pt = e.touches ? e.touches[0] : e;
+    const dy = startY - pt.clientY;
+    const track = wrap.querySelector('.fader-track');
+    const h = track ? track.offsetHeight : 120;
+    setVal(startVal + dy / h);
+    e.preventDefault();
+  };
+  const onEnd = () => { dragging = false; };
+
+  wrap.addEventListener('mousedown', onStart);
+  wrap.addEventListener('touchstart', onStart, { passive: false });
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('mouseup', onEnd);
+  document.addEventListener('touchend', onEnd);
+
+  // 더블클릭: 0dB 위치(약 0.75)로 리셋
+  wrap.addEventListener('dblclick', () => { setVal(0.75); toast('0 dB로 리셋'); });
+}
+
+// ── 드래그: 노브 ─────────────────────────────────────────────────────────
+
+function initKnobDrag() {
+  document.querySelectorAll('.knob-wrap[data-ch]').forEach(knob => {
+    const chNum = parseInt(knob.dataset.ch);
+    let dragging = false;
+    let startY, startVal;
+
+    knob.addEventListener('mousedown', (e) => {
+      dragging = true; startY = e.clientY;
+      startVal = state.channels[chNum - 1].reverb;
+      e.preventDefault();
+    });
+    knob.addEventListener('touchstart', (e) => {
+      dragging = true; startY = e.touches[0].clientY;
+      startVal = state.channels[chNum - 1].reverb;
+    }, { passive: false });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const delta = (startY - e.clientY) / 80;
+      const v = Math.max(0, Math.min(1, startVal + delta));
+      state.channels[chNum - 1].reverb = v;
+      const kn = document.getElementById(`knob-${chNum}`);
+      if (kn) kn.innerHTML = buildKnobSVG(v);
+      send({ type: 'set_fx_send', ch: chNum, bus: FX_BUS, value: v });
+    });
+    document.addEventListener('mouseup', () => { dragging = false; });
+    document.addEventListener('touchend', () => { dragging = false; });
+    document.addEventListener('touchmove', (e) => {
+      if (!dragging) return;
+      const delta = (startY - e.touches[0].clientY) / 80;
+      const v = Math.max(0, Math.min(1, startVal + delta));
+      state.channels[chNum - 1].reverb = v;
+      const kn = document.getElementById(`knob-${chNum}`);
+      if (kn) kn.innerHTML = buildKnobSVG(v);
+      send({ type: 'set_fx_send', ch: chNum, bus: FX_BUS, value: v });
+    }, { passive: false });
+  });
+}
+
+// ── 마스터 페이더 드래그 초기화 ──────────────────────────────────────────
+
+function initMainFader() {
+  const wrap = document.getElementById('main-fader-wrap');
+  if (wrap) setupFaderDrag(wrap, null);
+}
+document.addEventListener('DOMContentLoaded', initMainFader);
+
+// ── SVG 노브 ─────────────────────────────────────────────────────────────
+
+function buildKnobSVG(val) {
+  // 135° ~ 405° 사이 호 (270° range)
+  const startAngle = 135;
+  const range = 270;
+  const angle = startAngle + val * range;
+  const r = 18; const cx = 22; const cy = 22;
+  const toRad = d => d * Math.PI / 180;
+  const px = (a) => cx + r * Math.cos(toRad(a - 90));
+  const py = (a) => cy + r * Math.sin(toRad(a - 90));
+  const largeArc = val * range > 180 ? 1 : 0;
+  const trackD = `M${px(startAngle)},${py(startAngle)} A${r},${r} 0 1,1 ${px(startAngle + range)},${py(startAngle + range)}`;
+  const fillD = val > 0
+    ? `M${px(startAngle)},${py(startAngle)} A${r},${r} 0 ${largeArc},1 ${px(angle)},${py(angle)}`
+    : '';
+  const tx = cx + (r - 8) * Math.cos(toRad(angle - 90));
+  const ty = cy + (r - 8) * Math.sin(toRad(angle - 90));
+  return `<svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="22" cy="22" r="16" fill="#1e1e2a"/>
+    <path d="${trackD}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3" stroke-linecap="round"/>
+    ${fillD ? `<path d="${fillD}" fill="none" stroke="#5ee7b0" stroke-width="3" stroke-linecap="round"/>` : ''}
+    <line x1="22" y1="22" x2="${tx}" y2="${ty}" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>`;
+}
+
+// ── 유틸 ─────────────────────────────────────────────────────────────────
+
+function faderToDb(v) {
+  if (v <= 0) return '-∞';
+  const db = 20 * Math.log10(v) * 1.5; // X32 fader curve 근사
+  return (db >= 0 ? '+' : '') + db.toFixed(1) + ' dB';
+}
+
+// X32 fader값(0~1) → 표시용 퍼센트 (0~100)
+function faderToDisplay(v) {
+  return v * 100;
+}
+
+function displayToFader(pct) {
+  return pct / 100;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+// ── 페이지 로드 시 자동 연결 시도 ────────────────────────────────────────
+
+window.addEventListener('load', () => {
+  const ip = localStorage.getItem('x32_ip');
+  if (ip) {
+    // 이전에 연결했던 서버에 자동 연결 시도
+    openWS(`ws://${location.hostname}:3000`);
+  }
+});
+</script>
+</body>
+</html>
