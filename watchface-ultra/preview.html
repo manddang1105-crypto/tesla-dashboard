@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apple Watch Ultra Style – Amazfit Bip 6</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0d0d;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    color: #fff;
+    gap: 28px;
+  }
+
+  h1 {
+    font-size: 13px;
+    color: #555;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* Strap */
+  .strap-top, .strap-bottom {
+    width: 168px;
+    height: 36px;
+    background: linear-gradient(180deg, #1e1e1e, #181818);
+    border-radius: 5px;
+  }
+  .strap-top  { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .strap-bottom { border-top-left-radius: 0; border-top-right-radius: 0; }
+
+  /* Watch body - titanium look */
+  .watch-body {
+    position: relative;
+    width: 200px;
+    height: 244px;
+    background: linear-gradient(145deg, #3a3a3a 0%, #1f1f1f 50%, #2e2e2e 100%);
+    border-radius: 40px;
+    box-shadow:
+      0 0 0 1px #555,
+      0 0 0 3px #2a2a2a,
+      0 24px 60px rgba(0,0,0,0.8),
+      inset 0 1px 0 rgba(255,255,255,0.15),
+      inset 0 -1px 0 rgba(0,0,0,0.5);
+    padding: 7px;
+  }
+
+  /* Action button (orange) */
+  .action-btn {
+    position: absolute;
+    left: -10px;
+    top: 52px;
+    width: 10px;
+    height: 32px;
+    background: linear-gradient(90deg, #c85000, #ff6b00, #e55a00);
+    border-radius: 4px 0 0 4px;
+    box-shadow: -2px 0 6px rgba(255,107,0,0.4);
+  }
+
+  /* Crown */
+  .crown {
+    position: absolute;
+    right: -9px;
+    top: 58px;
+    width: 9px;
+    height: 42px;
+    background: linear-gradient(90deg, #444, #333, #3a3a3a);
+    border-radius: 0 5px 5px 0;
+    box-shadow: 2px 0 4px rgba(0,0,0,0.5);
+  }
+  .crown::after {
+    content: '';
+    position: absolute;
+    top: 6px; bottom: 6px; left: 2px; right: 2px;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px, rgba(255,255,255,0.08) 2px, rgba(255,255,255,0.08) 3px
+    );
+    border-radius: 3px;
+  }
+
+  /* Screen bezel */
+  .screen-bezel {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    border-radius: 33px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Watchface */
+  .watchface {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* SVG tick marks around edges */
+  .tick-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Top complications bar */
+  .top-comp {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 10px 14px 0;
+    flex-shrink: 0;
+  }
+
+  .comp-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .comp-label {
+    font-size: 7px;
+    letter-spacing: 1.5px;
+    color: #ff6b00;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .comp-value {
+    font-size: 13px;
+    font-weight: 300;
+    color: #fff;
+    letter-spacing: 0.5px;
+    line-height: 1.2;
+  }
+
+  .comp-unit {
+    font-size: 6px;
+    color: #888;
+    letter-spacing: 1px;
+  }
+
+  /* Heading ring */
+  .heading-ring {
+    width: 52px;
+    height: 52px;
+    position: relative;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Time block */
+  .time-block {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    margin-top: 2px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .time-main {
+    font-size: 68px;
+    font-weight: 100;
+    color: #fff;
+    letter-spacing: -4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time-sep {
+    font-size: 44px;
+    font-weight: 100;
+    color: #ff6b00;
+    margin: 0 1px;
+    align-self: center;
+    line-height: 1;
+  }
+
+  /* Thin orange underline */
+  .time-underline {
+    width: 60%;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #ff6b00, transparent);
+    margin: 3px auto 0;
+    flex-shrink: 0;
+  }
+
+  /* Date + day row */
+  .date-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+
+  .date-day {
+    font-size: 10px;
+    font-weight: 600;
+    color: #ff6b00;
+    letter-spacing: 2px;
+  }
+
+  .date-full {
+    font-size: 10px;
+    font-weight: 300;
+    color: #aaa;
+    letter-spacing: 1px;
+  }
+
+  /* Divider */
+  .h-divider {
+    width: 85%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #2a2a2a, transparent);
+    margin: 6px auto;
+    flex-shrink: 0;
+  }
+
+  /* Bottom complications */
+  .bottom-comp {
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+
+  .big-comp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+
+  .big-comp-icon {
+    font-size: 8px;
+    color: #ff6b00;
+  }
+
+  .big-comp-val {
+    font-size: 18px;
+    font-weight: 200;
+    color: #fff;
+    letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .big-comp-label {
+    font-size: 7px;
+    color: #666;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .v-divider {
+    width: 1px;
+    height: 38px;
+    background: #222;
+  }
+
+  /* Battery arc */
+  .battery-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 20px 0;
+    flex-shrink: 0;
+    gap: 3px;
+  }
+
+  .battery-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bat-icon {
+    font-size: 8px;
+    color: #ff6b00;
+    flex-shrink: 0;
+  }
+
+  .bat-track {
+    flex: 1;
+    height: 3px;
+    background: #1a1a1a;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bat-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff6b00, #ffaa00);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .bat-pct {
+    font-size: 8px;
+    color: #666;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+  }
+
+  /* Bottom edge ticks */
+  .bottom-ticks {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 0 5px;
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+
+  .tick {
+    width: 1.5px;
+    background: #333;
+    border-radius: 1px;
+  }
+  .tick.tall { height: 8px; background: #ff6b00; }
+  .tick.mid  { height: 5px; }
+  .tick.short{ height: 3px; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-label {
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 1px;
+  }
+
+  input[type=range] {
+    accent-color: #ff6b00;
+    width: 110px;
+  }
+
+  .demo-btn {
+    background: #ff6b00;
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    transition: opacity 0.2s;
+  }
+  .demo-btn:hover { opacity: 0.8; }
+
+  .watch-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+
+<h1>Apple Watch Ultra Style &mdash; Amazfit Bip 6</h1>
+
+<div class="watch-wrapper">
+  <div class="strap-top"></div>
+  <div class="watch-body">
+    <div class="action-btn"></div>
+    <div class="crown"></div>
+    <div class="screen-bezel">
+      <div class="watchface">
+
+        <!-- SVG tick marks on top edge -->
+        <svg class="tick-layer" viewBox="0 0 186 230" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Top edge ticks -->
+          <line x1="38"  y1="3" x2="38"  y2="10" stroke="#ff6b00" stroke-width="1.5"/>
+          <line x1="62"  y1="3" x2="62"  y2="7"  stroke="#ff6b00" stroke-width="1"/>
+          <line x1="80"  y1="3" x2="80"  y2="7"  stroke="#ff6b00" stroke-width="1"/>
+          <line x1="93"  y1="3" x2="93"  y2="12" stroke="#ff6b00" stroke-width="2"/>
+          <line x1="106" y1="3" x2="106" y2="7"  stroke="#ff6b00" stroke-width="1"/>
+          <line x1="124" y1="3" x2="124" y2="7"  stroke="#ff6b00" stroke-width="1"/>
+          <line x1="148" y1="3" x2="148" y2="10" stroke="#ff6b00" stroke-width="1.5"/>
+          <!-- Left edge ticks -->
+          <line x1="3" y1="60"  x2="8"  y2="60"  stroke="#333" stroke-width="1"/>
+          <line x1="3" y1="80"  x2="6"  y2="80"  stroke="#333" stroke-width="1"/>
+          <line x1="3" y1="100" x2="10" y2="100" stroke="#ff6b00" stroke-width="1.5"/>
+          <line x1="3" y1="120" x2="6"  y2="120" stroke="#333" stroke-width="1"/>
+          <line x1="3" y1="140" x2="8"  y2="140" stroke="#333" stroke-width="1"/>
+          <!-- Right edge ticks -->
+          <line x1="183" y1="60"  x2="178" y2="60"  stroke="#333" stroke-width="1"/>
+          <line x1="183" y1="80"  x2="180" y2="80"  stroke="#333" stroke-width="1"/>
+          <line x1="183" y1="100" x2="176" y2="100" stroke="#ff6b00" stroke-width="1.5"/>
+          <line x1="183" y1="120" x2="180" y2="120" stroke="#333" stroke-width="1"/>
+          <line x1="183" y1="140" x2="178" y2="140" stroke="#333" stroke-width="1"/>
+          <!-- Bottom edge ticks -->
+          <line x1="38"  y1="227" x2="38"  y2="220" stroke="#333" stroke-width="1.5"/>
+          <line x1="62"  y1="227" x2="62"  y2="223" stroke="#333" stroke-width="1"/>
+          <line x1="80"  y1="227" x2="80"  y2="223" stroke="#333" stroke-width="1"/>
+          <line x1="93"  y1="227" x2="93"  y2="218" stroke="#ff6b00" stroke-width="2"/>
+          <line x1="106" y1="227" x2="106" y2="223" stroke="#333" stroke-width="1"/>
+          <line x1="124" y1="227" x2="124" y2="223" stroke="#333" stroke-width="1"/>
+          <line x1="148" y1="227" x2="148" y2="220" stroke="#333" stroke-width="1.5"/>
+        </svg>
+
+        <!-- Top complications -->
+        <div class="top-comp">
+          <div class="comp-item">
+            <div class="comp-label">ALT</div>
+            <div class="comp-value" id="wf-alt">142</div>
+            <div class="comp-unit">M</div>
+          </div>
+
+          <!-- Mini compass -->
+          <div class="heading-ring">
+            <svg viewBox="0 0 52 52" width="52" height="52">
+              <circle cx="26" cy="26" r="24" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+              <circle cx="26" cy="26" r="24" stroke="url(#cring)" stroke-width="1.5" fill="none" stroke-dasharray="4 3"/>
+              <!-- N marker -->
+              <text x="26" y="8" text-anchor="middle" fill="#ff6b00" font-size="7" font-weight="700" letter-spacing="1">N</text>
+              <text x="26" y="48" text-anchor="middle" fill="#666" font-size="6">S</text>
+              <text x="6"  y="29" text-anchor="middle" fill="#666" font-size="6">W</text>
+              <text x="47" y="29" text-anchor="middle" fill="#666" font-size="6">E</text>
+              <!-- Needle -->
+              <g id="compass-needle" transform-origin="26 26">
+                <polygon points="26,8 23,26 29,26" fill="#ff6b00" opacity="0.9"/>
+                <polygon points="26,44 23,26 29,26" fill="#444"/>
+              </g>
+              <circle cx="26" cy="26" r="2.5" fill="#ff6b00"/>
+              <defs>
+                <linearGradient id="cring" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ff6b00" stop-opacity="0.8"/>
+                  <stop offset="100%" stop-color="#ff6b00" stop-opacity="0.1"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <div class="comp-item">
+            <div class="comp-label">UV</div>
+            <div class="comp-value" id="wf-uv">3</div>
+            <div class="comp-unit">LOW</div>
+          </div>
+        </div>
+
+        <!-- Time -->
+        <div class="time-block">
+          <span class="time-main" id="wf-h">10</span>
+          <span class="time-sep">:</span>
+          <span class="time-main" id="wf-m">24</span>
+        </div>
+        <div class="time-underline"></div>
+
+        <!-- Date row -->
+        <div class="date-row">
+          <span class="date-day" id="wf-dow">WED</span>
+          <span class="date-full" id="wf-date">18 JUN</span>
+        </div>
+
+        <div class="h-divider"></div>
+
+        <!-- Bottom complications: HR + Steps -->
+        <div class="bottom-comp">
+          <div class="big-comp">
+            <div class="big-comp-icon">♥</div>
+            <div class="big-comp-val" id="wf-hr">78</div>
+            <div class="big-comp-label">BPM</div>
+          </div>
+          <div class="v-divider"></div>
+          <div class="big-comp">
+            <div class="big-comp-icon">↑</div>
+            <div class="big-comp-val" id="wf-steps">6.2k</div>
+            <div class="big-comp-label">STEPS</div>
+          </div>
+          <div class="v-divider"></div>
+          <div class="big-comp">
+            <div class="big-comp-icon">◎</div>
+            <div class="big-comp-val" id="wf-kcal">312</div>
+            <div class="big-comp-label">KCAL</div>
+          </div>
+        </div>
+
+        <!-- Battery bar -->
+        <div class="battery-section">
+          <div class="battery-row">
+            <span class="bat-icon">⚡</span>
+            <div class="bat-track">
+              <div class="bat-fill" id="wf-bat-fill" style="width:78%"></div>
+            </div>
+            <span class="bat-pct" id="wf-bat-pct">78%</span>
+          </div>
+        </div>
+
+        <!-- Bottom tick marks (spacer + visual) -->
+        <div class="bottom-ticks">
+          <div class="tick short"></div>
+          <div class="tick mid"></div>
+          <div class="tick short"></div>
+          <div class="tick tall"></div>
+          <div class="tick short"></div>
+          <div class="tick mid"></div>
+          <div class="tick short"></div>
+          <div class="tick tall"></div>
+          <div class="tick short"></div>
+          <div class="tick mid"></div>
+          <div class="tick short"></div>
+          <div class="tick tall"></div>
+          <div class="tick short"></div>
+          <div class="tick mid"></div>
+          <div class="tick short"></div>
+        </div>
+
+      </div><!-- .watchface -->
+    </div><!-- .screen-bezel -->
+  </div><!-- .watch-body -->
+  <div class="strap-bottom"></div>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <div class="ctrl-group">
+    <span class="ctrl-label">배터리</span>
+    <input type="range" id="bat-slider" min="1" max="100" value="78">
+  </div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">고도(m)</span>
+    <input type="range" id="alt-slider" min="0" max="2000" value="142">
+  </div>
+  <button class="demo-btn" id="demo-btn">데모 시작</button>
+</div>
+
+<script>
+  const DAYS_EN  = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const MONTHS   = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+  let demoMode = false, demoTimer = null;
+  let demoHR = 78, demoSteps = 6200, demoKcal = 312;
+  let needleAngle = 348;
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function fmtSteps(n){
+    return n >= 1000 ? (n/1000).toFixed(1)+'k' : String(n);
+  }
+
+  function updateTime(d){
+    document.getElementById('wf-h').textContent   = pad(d.getHours());
+    document.getElementById('wf-m').textContent   = pad(d.getMinutes());
+    document.getElementById('wf-dow').textContent = DAYS_EN[d.getDay()];
+    document.getElementById('wf-date').textContent= pad(d.getDate())+' '+MONTHS[d.getMonth()];
+  }
+
+  function updateBattery(v){
+    document.getElementById('wf-bat-fill').style.width = v+'%';
+    document.getElementById('wf-bat-pct').textContent  = v+'%';
+    const fill = document.getElementById('wf-bat-fill');
+    if(v <= 20)      fill.style.background = 'linear-gradient(90deg,#ff2200,#ff5500)';
+    else if(v <= 50) fill.style.background = 'linear-gradient(90deg,#ff8c00,#ffaa00)';
+    else             fill.style.background = 'linear-gradient(90deg,#ff6b00,#ffaa00)';
+  }
+
+  function updateAlt(v){
+    document.getElementById('wf-alt').textContent = v;
+  }
+
+  // Animate compass needle
+  function animateNeedle(){
+    needleAngle += (Math.random()-0.5)*8;
+    document.getElementById('compass-needle').setAttribute(
+      'transform', `rotate(${needleAngle},26,26)`
+    );
+  }
+
+  // Live clock
+  function tick(){
+    if(!demoMode) updateTime(new Date());
+    animateNeedle();
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // Controls
+  document.getElementById('bat-slider').addEventListener('input', e => updateBattery(+e.target.value));
+  document.getElementById('alt-slider').addEventListener('input', e => updateAlt(+e.target.value));
+
+  // Demo
+  document.getElementById('demo-btn').addEventListener('click', () => {
+    demoMode = !demoMode;
+    document.getElementById('demo-btn').textContent = demoMode ? '데모 중지' : '데모 시작';
+    if(demoMode){
+      let fake = new Date(); fake.setHours(6,0,0,0);
+      demoTimer = setInterval(() => {
+        fake = new Date(fake.getTime() + 60000);
+        updateTime(fake);
+        demoHR    = 55 + Math.floor(Math.random()*80);
+        demoSteps = Math.min(demoSteps + Math.floor(Math.random()*120), 20000);
+        demoKcal  = Math.min(demoKcal  + Math.floor(Math.random()*8), 800);
+        document.getElementById('wf-hr').textContent    = demoHR;
+        document.getElementById('wf-steps').textContent = fmtSteps(demoSteps);
+        document.getElementById('wf-kcal').textContent  = demoKcal;
+        // fluctuate UV
+        document.getElementById('wf-uv').textContent =
+          Math.min(11, Math.max(0, 3+Math.floor((fake.getHours()-12)*(fake.getHours()-12)*-0.18+6)));
+      }, 350);
+    } else {
+      clearInterval(demoTimer);
+      demoSteps=6200; demoKcal=312;
+      document.getElementById('wf-hr').textContent='78';
+      document.getElementById('wf-steps').textContent='6.2k';
+      document.getElementById('wf-kcal').textContent='312';
+    }
+  });
+</script>
+</body>
+</html>
