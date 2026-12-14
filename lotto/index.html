@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>로또 6/45 추첨기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>로또 6/45 추첨기</h1>
+  <div id="data-status" class="status"></div>
+</header>
+
+<main>
+  <!-- 1. 추첨기 -->
+  <section id="page-draw" class="page active">
+    <div class="card machine-card">
+      <div class="label" id="draw-round"></div>
+      <canvas id="machine" aria-label="로또 추첨기 애니메이션"></canvas>
+      <div id="tray" class="tray"></div>
+      <p id="draw-msg" class="muted small center">버튼을 누르면 송풍기가 공을 섞고, 배출구로 빨려 올라온 공이 번호가 됩니다.</p>
+      <div class="btn-row">
+        <button class="act primary" id="btn-draw1">1게임 추첨</button>
+        <button class="act" id="btn-draw5">5게임 빠르게</button>
+      </div>
+    </div>
+    <div class="section-head"><h2>추첨 결과</h2><button class="mini ghost act" id="btn-clear">지우기</button></div>
+    <div id="games"></div>
+  </section>
+
+  <!-- 2. 회차별 추천 -->
+  <section id="page-recommend" class="page">
+    <div class="round-nav">
+      <button class="mini" id="rec-prev" aria-label="이전 회차">◀</button>
+      <label><input type="number" id="rec-round" min="1" inputmode="numeric"> 회</label>
+      <button class="mini" id="rec-next" aria-label="다음 회차">▶</button>
+      <button class="mini ghost" id="rec-latest">다음 회차</button>
+    </div>
+    <div class="card" id="rec-head"></div>
+    <div id="rec-list"></div>
+    <div class="section-head"><h2>저장한 번호</h2></div>
+    <div id="saved-list"></div>
+    <div class="section-head"><h2>전략 성적표</h2><button class="mini" id="btn-backtest">전 회차 검증</button></div>
+    <div id="backtest" class="card"><p class="muted small">각 추천 전략을 1회부터 지금까지 모든 회차에 적용했을 때 실제로 몇 개나 맞았는지 계산해 봅니다.</p></div>
+    <p class="note">회차별 추천은 회차 번호를 시드로 계산되어 같은 회차에는 항상 같은 번호가 나옵니다. 지난 회차를 고르면 그 회차 이전 기록만으로 만든 추천과 실제 당첨번호를 비교해 보여줍니다.</p>
+  </section>
+
+  <!-- 3. 당첨번호 -->
+  <section id="page-history" class="page">
+    <div class="card">
+      <div class="section-head tight"><h2>내 번호 역대 당첨 확인</h2><span id="pick-count" class="muted">0/6</span></div>
+      <div id="picker" class="picker"></div>
+      <div class="btn-row">
+        <button class="mini ghost" id="btn-pick-clear">초기화</button>
+        <button class="mini ghost" id="btn-pick-auto">자동 채우기</button>
+        <button class="mini primary" id="btn-check" disabled>전 회차 확인</button>
+      </div>
+    </div>
+    <div id="check-result"></div>
+    <div class="section-head"><h2>역대 당첨번호</h2><span id="hist-info" class="muted small"></span></div>
+    <input id="hist-q" class="search" placeholder="회차(예: 1000) 또는 번호(예: 7 27)로 검색" inputmode="search">
+    <div id="hist-list"></div>
+    <button class="wide ghost" id="hist-more">더 보기</button>
+  </section>
+
+  <!-- 4. 통계 -->
+  <section id="page-stats" class="page">
+    <div class="chips">
+      <button class="chip on" data-range="0">전체</button>
+      <button class="chip" data-range="100">최근 100회</button>
+      <button class="chip" data-range="20">최근 20회</button>
+    </div>
+    <div class="card">
+      <div class="label">번호별 출현 횟수</div>
+      <div id="freq-chart"></div>
+      <div id="freq-caption" class="muted small"></div>
+    </div>
+    <div class="card"><div class="label">많이 나온 번호</div><div id="hot" class="stat-row"></div></div>
+    <div class="card"><div class="label">적게 나온 번호</div><div id="cold" class="stat-row"></div></div>
+    <div class="card"><div class="label">가장 오래 안 나온 번호 <span class="muted small">(최신 회차 기준)</span></div><div id="overdue" class="stat-row"></div></div>
+    <div class="card"><div class="label">홀짝 비율 분포</div><div id="oddeven"></div></div>
+    <p class="note">통계는 재미로만 봐 주세요. 매 회차 추첨은 독립적이라 과거에 많이 나왔거나 안 나온 번호가 다음에 더 잘 나오지는 않습니다.</p>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="draw"><span>🎱</span>추첨기</button>
+  <button class="tab" data-tab="recommend"><span>✨</span>회차별 추천</button>
+  <button class="tab" data-tab="history"><span>📋</span>당첨번호</button>
+  <button class="tab" data-tab="stats"><span>📊</span>통계</button>
+</nav>
+<div id="toast" class="toast"></div>
+<div id="tip" class="tip"></div>
+
+<script src="data.js"></script>
+<script src="machine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "로또 6/45 추첨기",
+  "short_name": "로또추첨기",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
